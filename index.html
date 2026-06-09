@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard DRE — NutriForte</title>
 <style>
   /* ── Tela de senha ── */
@@ -29,65 +30,140 @@
   #pwBox button:hover { background: #0858c7; }
   #pwError { color: #ef4444; font-size: 12px; margin-top: 8px; min-height: 16px; }
   body.locked > *:not(#pwOverlay) { display: none !important; }
+  /* ────────────────── MOBILE-FIRST ────────────────── */
   :root {
     --bg:#f7f8fa; --card:#ffffff; --border:#e3e6ec; --text:#1a1d23; --muted:#6b7280;
     --accent:#0b6cf2; --green:#10b981; --red:#ef4444; --amber:#f59e0b;
-    --purple:#a855f7; --pink:#ec4899; --indigo:#6366f1; --teal:#14b8a6;
+    --purple:#a855f7; --pink:#ec4899;
   }
-  *{box-sizing:border-box;}
-  body{margin:0;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;font-size:14px;}
-  .container{max-width:1280px;margin:0 auto;padding:24px;}
-  header{margin-bottom:24px;}
-  h1{margin:0 0 4px;font-size:22px;font-weight:600;}
-  .sub{color:var(--muted);font-size:13px;}
-  .grid{display:grid;gap:16px;margin-bottom:16px;}
-  .grid-4{grid-template-columns:repeat(4,1fr);}
-  .grid-2{grid-template-columns:1fr 1fr;}
-  @media (max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr);}.grid-2{grid-template-columns:1fr;}}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;}
-  .card h3{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:0.04em;}
-  .kpi-value{font-size:22px;font-weight:600;margin:0;}
-  .kpi-sub{font-size:12px;color:var(--muted);margin-top:4px;}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);}
-  th:first-child,td:first-child{text-align:left;}
-  thead th{background:#f0f2f5;font-weight:600;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(11,108,242,0.15);}
+  body{
+    margin:0;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.45;font-size:14px;
+    -webkit-text-size-adjust:100%;
+  }
+  .container{width:100%;margin:0 auto;padding:12px;}
+  header{margin-bottom:16px;}
+  h1{margin:0 0 4px;font-size:18px;font-weight:600;line-height:1.2;}
+  .sub{color:var(--muted);font-size:12px;}
+
+  /* Grids: 1 coluna em mobile */
+  .grid{display:grid;gap:12px;margin-bottom:12px;}
+  .grid-4,.grid-2{grid-template-columns:1fr;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px;}
+  .card h3{margin:0 0 10px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+
+  .kpi-value{font-size:20px;font-weight:600;margin:0;line-height:1.1;}
+  .kpi-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+  .kpi-period-label{font-size:10px;color:#0b6cf2;background:#dbeafe;padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:6px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* Tabela: wrapper com scroll horizontal */
+  .table-wrap{
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+    margin:0 -14px;padding:0 14px;
+    /* Sombra indicando scroll */
+    background:
+      linear-gradient(to right,white 30%,rgba(255,255,255,0)),
+      linear-gradient(to right,rgba(0,0,0,.08),rgba(255,255,255,0) 30%) 0 100%,
+      linear-gradient(to left,white 30%,rgba(255,255,255,0)) 100% 0,
+      linear-gradient(to left,rgba(0,0,0,.08),rgba(255,255,255,0) 30%) 100% 100%;
+    background-repeat:no-repeat;background-size:30px 100%,15px 100%,30px 100%,15px 100%;
+    background-attachment:local,scroll,local,scroll;
+  }
+  table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px;}
+  th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;}
+  thead th{background:#f0f2f5;font-weight:600;font-size:11px;}
+  thead th:first-child{background:#f0f2f5;}
   tbody tr.expandable{cursor:pointer;user-select:none;}
   tbody tr.expandable:hover{background:#eaf2ff;}
-  tbody tr.detail-row{background:#fafbfc;font-size:12px;color:var(--muted);}
-  tbody tr.detail-row td:first-child{padding-left:32px;font-weight:normal;}
+  tbody tr.expandable:hover td:first-child{background:#eaf2ff;}
+  tbody tr.detail-row{background:#fafbfc;font-size:11px;color:var(--muted);}
+  tbody tr.detail-row td:first-child{padding-left:24px;font-weight:normal;background:#fafbfc;}
   tbody tr.detail-row.hidden{display:none;}
-  .chart-wrap{position:relative;height:280px;width:100%;}
-  .chart-wrap-tall{position:relative;height:340px;width:100%;}
+
+  /* Gráficos: menor em mobile */
+  .chart-wrap,.chart-wrap-tall{position:relative;height:240px;width:100%;}
+
   .footnote{font-size:11px;color:var(--muted);margin-top:6px;}
-  .info{background:#dbeafe;border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin-bottom:16px;font-size:13px;}
-  .toggle-tabs{display:flex;gap:4px;flex-wrap:wrap;}
-  .toggle-tabs button{background:#f0f2f5;border:1px solid var(--border);border-radius:5px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--text);}
+  .info{background:#dbeafe;border-left:3px solid var(--accent);padding:10px 12px;border-radius:4px;margin-bottom:12px;font-size:12px;}
+
+  /* Tabs: touch-friendly */
+  .toggle-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+  .toggle-tabs button{
+    background:#f0f2f5;border:1px solid var(--border);border-radius:6px;
+    padding:8px 14px;font-size:13px;cursor:pointer;color:var(--text);
+    min-height:36px;
+  }
   .toggle-tabs button.active{background:#0b6cf2;color:white;border-color:#0b6cf2;}
   .toggle-tabs button:hover:not(.active){background:#e3e6ec;}
+
   .chevron{display:inline-block;transition:transform 0.15s;color:var(--muted);margin-right:4px;}
   tr.expanded .chevron{transform:rotate(90deg);}
+
   .delta-up{color:#10b981;font-weight:600;}
   .delta-down{color:#ef4444;font-weight:600;}
   .delta-neutral{color:#6b7280;}
-  .compare-block{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
-  @media (max-width:900px){.compare-block{grid-template-columns:1fr;}}
-  .period-picker{border:1px solid var(--border);border-radius:6px;padding:10px;background:#fafbfc;}
-  .period-picker .label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
-  .period-picker .chips{display:flex;flex-wrap:wrap;gap:5px;}
-  .chip{padding:4px 10px;border:1px solid var(--border);border-radius:14px;font-size:12px;cursor:pointer;background:white;user-select:none;}
+
+  /* Comparador: stack vertical mobile */
+  .compare-block{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px;}
+  .period-picker{border:1px solid var(--border);border-radius:6px;padding:12px;background:#fafbfc;}
+  .period-picker .label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;}
+  .period-picker .chips{display:flex;flex-wrap:wrap;gap:6px;}
+
+  /* Chips: maiores pra touch */
+  .chip{
+    padding:8px 14px;border:1px solid var(--border);border-radius:18px;
+    font-size:13px;cursor:pointer;background:white;user-select:none;
+    min-height:36px;display:inline-flex;align-items:center;
+  }
   .chip.active-a{background:#0b6cf2;color:white;border-color:#0b6cf2;}
   .chip.active-b{background:#a855f7;color:white;border-color:#a855f7;}
-  .quick{margin-top:8px;font-size:11px;color:var(--muted);}
-  .quick a{color:#0b6cf2;cursor:pointer;text-decoration:underline;margin-right:8px;}
-  .consultoria{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:18px;margin-bottom:16px;}
-  .consultoria h2{margin:0 0 4px;font-size:18px;font-weight:600;color:#92400e;}
-  .consultoria h4{margin:14px 0 6px;font-size:14px;color:#1a1d23;}
+
+  .quick{margin-top:10px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;}
+  .quick a{color:#0b6cf2;cursor:pointer;text-decoration:underline;padding:4px 0;}
+
+  .consultoria{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:14px;margin-bottom:12px;}
+  .consultoria h2{margin:0 0 6px;font-size:16px;font-weight:600;color:#92400e;}
+  .consultoria h4{margin:12px 0 6px;font-size:13px;color:#1a1d23;}
   .consultoria ul{margin:4px 0 8px 18px;padding:0;}
-  .consultoria li{margin-bottom:4px;font-size:13px;line-height:1.5;}
+  .consultoria li{margin-bottom:6px;font-size:13px;line-height:1.5;}
   .badge{display:inline-block;padding:2px 8px;font-size:11px;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:600;margin-right:6px;}
-  .kpi-period-label{font-size:11px;color:#0b6cf2;background:#dbeafe;padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:8px;font-weight:600;}
-  .source{margin-top:32px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:16px;}
+
+  .source{margin-top:24px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px;}
+
+  /* ────────── TABLET (≥ 700px) ────────── */
+  @media (min-width:700px){
+    .container{padding:20px;max-width:900px;}
+    h1{font-size:22px;}
+    .sub{font-size:13px;}
+    .grid{gap:14px;margin-bottom:14px;}
+    .grid-4{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr 1fr;}
+    .card{padding:16px;}
+    .kpi-value{font-size:22px;}
+    .chart-wrap{height:280px;}
+    .chart-wrap-tall{height:320px;}
+    .info{font-size:13px;}
+    .compare-block{grid-template-columns:1fr 1fr;}
+    table{font-size:13px;min-width:0;}
+    th,td{padding:7px 10px;}
+  }
+
+  /* ────────── DESKTOP (≥ 1000px) ────────── */
+  @media (min-width:1000px){
+    .container{padding:24px;max-width:1280px;}
+    .grid{gap:16px;margin-bottom:16px;}
+    .grid-4{grid-template-columns:repeat(4,1fr);}
+    .chart-wrap-tall{height:340px;}
+    .table-wrap{margin:0;padding:0;background:none;overflow-x:visible;}
+    th:first-child,td:first-child{position:static;}
+    .quick{display:block;}
+    .quick a{margin-right:8px;}
+    .consultoria{padding:18px;}
+    .consultoria h2{font-size:18px;}
+  }
 </style>
 </head>
 <body class="locked">
@@ -178,7 +254,7 @@
 
 <!-- Comparador -->
 <div class="card" style="margin-bottom:16px;">
-  <h3>🔀 Comparador dinâmico — também controla os KPIs acima (Período A)</h3>
+  <h3>🔀 Comparador — também controla os KPIs acima (Período A)</h3>
   <div class="compare-block">
     <div class="period-picker">
       <span class="label" style="color:#0b6cf2;">Período A (também alimenta KPIs)</span>
@@ -205,7 +281,7 @@
       </div>
     </div>
   </div>
-  <div id="compareResult"></div>
+  <div class="table-wrap" id="compareResult"></div>
 </div>
 
 <!-- Visão mensal -->
@@ -250,7 +326,8 @@
 <!-- DRE -->
 <div class="card" style="margin-bottom:16px;">
   <h3>DRE consolidado (clique nas linhas com ▶ pra expandir)</h3>
-  <table id="tblDRE">
+  <p class="footnote" style="margin:0 0 10px;">📱 Em telas pequenas, deslize horizontalmente pra ver todos os meses.</p>
+  <div class="table-wrap"><table id="tblDRE">
     <thead><tr>
       <th>Linha</th><th>Nov/25</th><th>Dez/25</th><th>Jan/26</th><th>Fev/26</th><th>Mar/26</th><th>Abr v2</th><th>Mai v3</th><th>Total</th>
     </tr></thead>
@@ -302,7 +379,7 @@
       <tr style="background:#f0f8f3;"><td><strong>Resultado Op.</strong></td><td><strong>114.425</strong></td><td><strong>131.840</strong></td><td><strong>135.009</strong></td><td><strong>87.381</strong></td><td><strong>93.440</strong></td><td><strong>63.318</strong></td><td><strong>112.789</strong></td><td><strong>738.201</strong></td></tr>
       <tr><td>Resultado Op. %</td><td>7,61%</td><td>8,19%</td><td>9,31%</td><td>7,02%</td><td>6,90%</td><td>4,75%</td><td>7,78%</td><td>7,42%</td></tr>
     </tbody>
-  </table>
+  </table></div>
 </div>
 
 <!-- Análise -->
