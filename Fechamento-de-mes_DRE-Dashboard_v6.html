@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard DRE — NutriForte</title>
+<style>
+  /* ── Tela de senha ── */
+  #pwOverlay {
+    position: fixed; inset: 0; background: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  #pwBox {
+    background: #fff; border-radius: 12px; padding: 32px 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 380px; width: 90%;
+    text-align: center;
+  }
+  #pwBox h2 { margin: 0 0 6px; font-size: 18px; color: #1a1d23; }
+  #pwBox p { margin: 0 0 18px; font-size: 13px; color: #6b7280; }
+  #pwBox input {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px;
+    font-size: 14px; margin-bottom: 12px;
+  }
+  #pwBox input:focus { outline: none; border-color: #0b6cf2; box-shadow: 0 0 0 3px rgba(11,108,242,0.15); }
+  #pwBox button {
+    width: 100%; padding: 10px; background: #0b6cf2; color: white;
+    border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  #pwBox button:hover { background: #0858c7; }
+  #pwError { color: #ef4444; font-size: 12px; margin-top: 8px; min-height: 16px; }
+  body.locked > *:not(#pwOverlay) { display: none !important; }
+  :root {
+    --bg:#f7f8fa; --card:#ffffff; --border:#e3e6ec; --text:#1a1d23; --muted:#6b7280;
+    --accent:#0b6cf2; --green:#10b981; --red:#ef4444; --amber:#f59e0b;
+    --purple:#a855f7; --pink:#ec4899; --indigo:#6366f1; --teal:#14b8a6;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;font-size:14px;}
+  .container{max-width:1280px;margin:0 auto;padding:24px;}
+  header{margin-bottom:24px;}
+  h1{margin:0 0 4px;font-size:22px;font-weight:600;}
+  .sub{color:var(--muted);font-size:13px;}
+  .grid{display:grid;gap:16px;margin-bottom:16px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-2{grid-template-columns:1fr 1fr;}
+  @media (max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr);}.grid-2{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;}
+  .card h3{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:0.04em;}
+  .kpi-value{font-size:22px;font-weight:600;margin:0;}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);}
+  th:first-child,td:first-child{text-align:left;}
+  thead th{background:#f0f2f5;font-weight:600;}
+  tbody tr.expandable{cursor:pointer;user-select:none;}
+  tbody tr.expandable:hover{background:#eaf2ff;}
+  tbody tr.detail-row{background:#fafbfc;font-size:12px;color:var(--muted);}
+  tbody tr.detail-row td:first-child{padding-left:32px;font-weight:normal;}
+  tbody tr.detail-row.hidden{display:none;}
+  .chart-wrap{position:relative;height:280px;width:100%;}
+  .chart-wrap-tall{position:relative;height:340px;width:100%;}
+  .footnote{font-size:11px;color:var(--muted);margin-top:6px;}
+  .info{background:#dbeafe;border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin-bottom:16px;font-size:13px;}
+  .toggle-tabs{display:flex;gap:4px;flex-wrap:wrap;}
+  .toggle-tabs button{background:#f0f2f5;border:1px solid var(--border);border-radius:5px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--text);}
+  .toggle-tabs button.active{background:#0b6cf2;color:white;border-color:#0b6cf2;}
+  .toggle-tabs button:hover:not(.active){background:#e3e6ec;}
+  .chevron{display:inline-block;transition:transform 0.15s;color:var(--muted);margin-right:4px;}
+  tr.expanded .chevron{transform:rotate(90deg);}
+  .delta-up{color:#10b981;font-weight:600;}
+  .delta-down{color:#ef4444;font-weight:600;}
+  .delta-neutral{color:#6b7280;}
+  .compare-block{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+  @media (max-width:900px){.compare-block{grid-template-columns:1fr;}}
+  .period-picker{border:1px solid var(--border);border-radius:6px;padding:10px;background:#fafbfc;}
+  .period-picker .label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .period-picker .chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .chip{padding:4px 10px;border:1px solid var(--border);border-radius:14px;font-size:12px;cursor:pointer;background:white;user-select:none;}
+  .chip.active-a{background:#0b6cf2;color:white;border-color:#0b6cf2;}
+  .chip.active-b{background:#a855f7;color:white;border-color:#a855f7;}
+  .quick{margin-top:8px;font-size:11px;color:var(--muted);}
+  .quick a{color:#0b6cf2;cursor:pointer;text-decoration:underline;margin-right:8px;}
+  .consultoria{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:18px;margin-bottom:16px;}
+  .consultoria h2{margin:0 0 4px;font-size:18px;font-weight:600;color:#92400e;}
+  .consultoria h4{margin:14px 0 6px;font-size:14px;color:#1a1d23;}
+  .consultoria ul{margin:4px 0 8px 18px;padding:0;}
+  .consultoria li{margin-bottom:4px;font-size:13px;line-height:1.5;}
+  .badge{display:inline-block;padding:2px 8px;font-size:11px;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:600;margin-right:6px;}
+  .kpi-period-label{font-size:11px;color:#0b6cf2;background:#dbeafe;padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:8px;font-weight:600;}
+  .source{margin-top:32px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:16px;}
+</style>
+</head>
+<body class="locked">
+
+<!-- ───── Tela de senha (proteção simples; não é segurança real, filtra acesso casual) ───── -->
+<div id="pwOverlay">
+  <div id="pwBox">
+    <h2>🔒 Dashboard NutriForte</h2>
+    <p>Acesso restrito. Digite a senha para continuar.</p>
+    <input type="password" id="pwInput" placeholder="Senha" autofocus>
+    <button id="pwBtn">Acessar</button>
+    <div id="pwError"></div>
+  </div>
+</div>
+
+<script>
+// ⚠️ COMO TROCAR A SENHA:
+// A senha está em texto direto abaixo. Pra trocar, edite a linha "var SENHA = "..."
+// Não é criptografia (qualquer um que abrir o código-fonte vê), mas filtra acesso casual.
+(function() {
+  var SENHA = "nutriforte2026";  // ← TROCAR AQUI
+
+  // Se já entrou nesta sessão do navegador, libera direto
+  if (sessionStorage.getItem('nfDashUnlocked') === '1') {
+    document.body.classList.remove('locked');
+    document.getElementById('pwOverlay').style.display = 'none';
+    return;
+  }
+
+  function tryUnlock() {
+    var v = document.getElementById('pwInput').value;
+    if (v === SENHA) {
+      sessionStorage.setItem('nfDashUnlocked', '1');
+      document.body.classList.remove('locked');
+      document.getElementById('pwOverlay').style.display = 'none';
+    } else {
+      document.getElementById('pwError').textContent = 'Senha incorreta';
+      document.getElementById('pwInput').value = '';
+      document.getElementById('pwInput').focus();
+    }
+  }
+
+  document.getElementById('pwBtn').addEventListener('click', tryUnlock);
+  document.getElementById('pwInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') tryUnlock();
+  });
+})();
+</script>
+
+<div class="container">
+
+<header>
+  <h1>Fechamento Mensal — NutriForte</h1>
+  <div class="sub">Dashboard interativo · Fila Nov/25 → Mai/26 · <strong>v6</strong> · 09/Jun/26</div>
+</header>
+
+<div class="info">
+  <strong>Dica:</strong> selecione meses nas chips do "Período A" (azul) abaixo. Os KPIs do topo se atualizam pra mostrar o agregado do período escolhido. Sem seleção = 7 meses (default).
+</div>
+
+<!-- KPIs dinâmicos -->
+<div class="grid grid-4">
+  <div class="card">
+    <h3>Receita</h3>
+    <div class="kpi-period-label" id="kpiPeriodLabel1">7 meses</div>
+    <p class="kpi-value" id="kpiReceita">R$ 9,94 M</p>
+    <p class="kpi-sub" id="kpiReceitaSub">Média mensal R$ 1,42 M</p>
+  </div>
+  <div class="card">
+    <h3>Tonelagem</h3>
+    <div class="kpi-period-label" id="kpiPeriodLabel2">7 meses</div>
+    <p class="kpi-value" id="kpiTonelagem">5.524 t</p>
+    <p class="kpi-sub" id="kpiTonelagemSub">Média mensal 789 t</p>
+  </div>
+  <div class="card">
+    <h3>Margem Bruta</h3>
+    <div class="kpi-period-label" id="kpiPeriodLabel3">7 meses</div>
+    <p class="kpi-value" id="kpiMargem">R$ 1,95 M</p>
+    <p class="kpi-sub" id="kpiMargemSub">19,60%</p>
+  </div>
+  <div class="card">
+    <h3>Resultado Op.</h3>
+    <div class="kpi-period-label" id="kpiPeriodLabel4">7 meses</div>
+    <p class="kpi-value" id="kpiResultado">R$ 738 k</p>
+    <p class="kpi-sub" id="kpiResultadoSub">7,42% sobre Receita</p>
+  </div>
+</div>
+
+<!-- Comparador -->
+<div class="card" style="margin-bottom:16px;">
+  <h3>🔀 Comparador dinâmico — também controla os KPIs acima (Período A)</h3>
+  <div class="compare-block">
+    <div class="period-picker">
+      <span class="label" style="color:#0b6cf2;">Período A (também alimenta KPIs)</span>
+      <div class="chips" id="chipsA"></div>
+      <div class="quick">
+        Rápido:
+        <a data-set="A,trim1">1º Tri (Nov-Jan)</a>
+        <a data-set="A,trim2">2º Tri (Fev-Abr)</a>
+        <a data-set="A,recent">Mai isolado</a>
+        <a data-set="A,all">7 meses</a>
+        <a data-set="A,clear">Limpar</a>
+      </div>
+    </div>
+    <div class="period-picker">
+      <span class="label" style="color:#a855f7;">Período B</span>
+      <div class="chips" id="chipsB"></div>
+      <div class="quick">
+        Rápido:
+        <a data-set="B,trim1">1º Tri (Nov-Jan)</a>
+        <a data-set="B,trim2">2º Tri (Fev-Abr)</a>
+        <a data-set="B,recent">Mai isolado</a>
+        <a data-set="B,all">7 meses</a>
+        <a data-set="B,clear">Limpar</a>
+      </div>
+    </div>
+  </div>
+  <div id="compareResult"></div>
+</div>
+
+<!-- Visão mensal -->
+<div class="card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+    <h3 style="margin:0;">Visão mensal</h3>
+    <div class="toggle-tabs" id="tabsMensal">
+      <button class="active" data-view="receita">Receita & CPV</button>
+      <button data-view="tonelagem">Tonelagem</button>
+      <button data-view="margem">Margem & Resultado %</button>
+      <button data-view="resultado">Resultado Op.</button>
+    </div>
+  </div>
+  <div class="chart-wrap-tall"><canvas id="chMensal"></canvas></div>
+</div>
+
+<!-- Mix -->
+<div class="card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+    <h3 style="margin:0;">Composição por categoria</h3>
+    <div class="toggle-tabs" id="tabsMix">
+      <button class="active" data-view="ton">Tonelagem</button>
+      <button data-view="rec">Receita</button>
+      <button data-view="cpv">CPV</button>
+    </div>
+  </div>
+  <div class="chart-wrap-tall"><canvas id="chMix"></canvas></div>
+</div>
+
+<!-- Linhas e grupos -->
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Tonelagem rações — por linha animal</h3>
+    <div class="chart-wrap-tall"><canvas id="chRacoesLinha"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Fabricado vs Milho processado vs Revenda</h3>
+    <div class="chart-wrap-tall"><canvas id="chGrupos"></canvas></div>
+  </div>
+</div>
+
+<!-- DRE -->
+<div class="card" style="margin-bottom:16px;">
+  <h3>DRE consolidado (clique nas linhas com ▶ pra expandir)</h3>
+  <table id="tblDRE">
+    <thead><tr>
+      <th>Linha</th><th>Nov/25</th><th>Dez/25</th><th>Jan/26</th><th>Fev/26</th><th>Mar/26</th><th>Abr v2</th><th>Mai v3</th><th>Total</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Receita Líquida</td><td>1.502.895</td><td>1.610.144</td><td>1.450.054</td><td>1.245.382</td><td>1.353.743</td><td>1.332.195</td><td>1.450.148</td><td>9.944.559</td></tr>
+      <tr><td>(−) CPV</td><td>(1.223.620)</td><td>(1.301.068)</td><td>(1.148.112)</td><td>(999.750)</td><td>(1.084.674)</td><td>(1.055.054)</td><td>(1.183.170)</td><td>(7.995.448)</td></tr>
+      <tr style="background:#f0f8f3;"><td><strong>Margem Bruta</strong></td><td><strong>279.275</strong></td><td><strong>309.076</strong></td><td><strong>301.942</strong></td><td><strong>245.632</strong></td><td><strong>269.069</strong></td><td><strong>277.140</strong></td><td><strong>266.978</strong></td><td><strong>1.949.110</strong></td></tr>
+      <tr><td>Margem Bruta %</td><td>18,58%</td><td>19,20%</td><td>20,82%</td><td>19,72%</td><td>19,87%</td><td>20,80%</td><td>18,41%</td><td>19,60%</td></tr>
+
+      <tr class="expandable" data-target="d-emb"><td><span class="chevron">▶</span>(−) Embalagens</td><td>(13.420)</td><td>(25.657)</td><td>(31.333)</td><td>(10.477)</td><td>(18.080)</td><td>(37.037)</td><td>(13.108)</td><td>(149.113)</td></tr>
+      <tr class="detail-row hidden" id="d-emb"><td>Sacaria Nova</td><td>(7.132)</td><td>(24.888)</td><td>(27.932)</td><td>(6.809)</td><td>(15.129)</td><td>(30.803)</td><td>(12.793)</td><td>(125.486)</td></tr>
+      <tr class="detail-row hidden" id="d-emb"><td>Sacaria Usada</td><td>(1.324)</td><td>(769)</td><td>(667)</td><td>(934)</td><td>(157)</td><td>(644)</td><td>(316)</td><td>(4.810)</td></tr>
+      <tr class="detail-row hidden" id="d-emb"><td>Etiquetas</td><td>(4.964)</td><td>—</td><td>(2.734)</td><td>(2.734)</td><td>(2.795)</td><td>(5.590)</td><td>—</td><td>(18.816)</td></tr>
+
+      <tr class="expandable" data-target="d-ene"><td><span class="chevron">▶</span>(−) Energia Elétrica</td><td>(4.714)</td><td>(5.075)</td><td>(3.741)</td><td>(5.238)</td><td>(5.008)</td><td>(5.210)</td><td>(4.816)</td><td>(33.802)</td></tr>
+      <tr class="detail-row hidden" id="d-ene"><td>Energia Elétrica (produção)</td><td>(4.714)</td><td>(5.075)</td><td>(3.741)</td><td>(5.238)</td><td>(5.008)</td><td>(5.210)</td><td>(4.816)</td><td>(33.802)</td></tr>
+
+      <tr class="expandable" data-target="d-adm"><td><span class="chevron">▶</span>(−) Administrativas</td><td>(10.038)</td><td>(9.836)</td><td>(8.083)</td><td>(11.717)</td><td>(9.876)</td><td>(7.922)</td><td>(10.232)</td><td>(67.704)</td></tr>
+      <tr class="detail-row hidden" id="d-adm"><td>Mensalidade de Software</td><td>(5.473)</td><td>(4.587)</td><td>(3.919)</td><td>(6.385)</td><td>(4.932)</td><td>(4.560)</td><td>(6.398)</td><td>(36.254)</td></tr>
+      <tr class="detail-row hidden" id="d-adm"><td>Supermercado</td><td>(747)</td><td>(786)</td><td>(1.408)</td><td>(1.919)</td><td>(1.417)</td><td>(1.399)</td><td>(990)</td><td>(8.666)</td></tr>
+      <tr class="detail-row hidden" id="d-adm"><td>Outras admin (várias)</td><td>(3.818)</td><td>(4.463)</td><td>(2.756)</td><td>(3.413)</td><td>(3.527)</td><td>(1.963)</td><td>(2.844)</td><td>(22.784)</td></tr>
+
+      <tr class="expandable" data-target="d-pes"><td><span class="chevron">▶</span>(−) Pessoal</td><td>(102.066)</td><td>(108.395)</td><td>(92.547)</td><td>(92.449)</td><td>(93.884)</td><td>(116.997)</td><td>(86.209)</td><td>(692.547)</td></tr>
+      <tr class="detail-row hidden" id="d-pes"><td>Pro-Labore</td><td>—</td><td>—</td><td>—</td><td>—</td><td>(19.194)</td><td>(17.540)</td><td>(21.230)</td><td>(57.965)</td></tr>
+      <tr class="detail-row hidden" id="d-pes"><td>Salários</td><td>(43.924)</td><td>(54.767)</td><td>(51.798)</td><td>(41.792)</td><td>(41.362)</td><td>(37.162)</td><td>(34.862)</td><td>(305.668)</td></tr>
+      <tr class="detail-row hidden" id="d-pes"><td>Horas Extras</td><td>(19.483)</td><td>(17.006)</td><td>(17.026)</td><td>(18.960)</td><td>(15.472)</td><td>(15.268)</td><td>(10.723)</td><td>(113.937)</td></tr>
+      <tr class="detail-row hidden" id="d-pes"><td>Encargos (FGTS, INSS, ISS)</td><td>(12.811)</td><td>(18.345)</td><td>(18.150)</td><td>(15.914)</td><td>(12.872)</td><td>(17.042)</td><td>(12.326)</td><td>(107.460)</td></tr>
+      <tr class="detail-row hidden" id="d-pes"><td>Benefícios / 13º / Férias / Rescisões / Incentivos</td><td>(25.849)</td><td>(18.278)</td><td>(5.573)</td><td>(15.784)</td><td>(4.984)</td><td>(29.985)</td><td>(7.067)</td><td>(107.521)</td></tr>
+
+      <tr class="expandable" data-target="d-vei"><td><span class="chevron">▶</span>(−) Veículos</td><td>(17.694)</td><td>(14.883)</td><td>(12.697)</td><td>(17.626)</td><td>(23.365)</td><td>(22.736)</td><td>(19.906)</td><td>(128.906)</td></tr>
+      <tr class="detail-row hidden" id="d-vei"><td>Combustível</td><td>(13.241)</td><td>(11.569)</td><td>(9.384)</td><td>(10.554)</td><td>(8.296)</td><td>(10.783)</td><td>(11.538)</td><td>(75.365)</td></tr>
+      <tr class="detail-row hidden" id="d-vei"><td>Pneus / Peças</td><td>(760)</td><td>(73)</td><td>(519)</td><td>(1.428)</td><td>(11.838)</td><td>(2.662)</td><td>(199)</td><td>(17.479)</td></tr>
+      <tr class="detail-row hidden" id="d-vei"><td>Mão de Obra</td><td>(400)</td><td>(920)</td><td>(2.821)</td><td>(514)</td><td>(2.118)</td><td>(4.165)</td><td>(6.787)</td><td>(17.725)</td></tr>
+      <tr class="detail-row hidden" id="d-vei"><td>IPVA / Seguros / Outros</td><td>(3.293)</td><td>(2.321)</td><td>(2.973)</td><td>(5.130)</td><td>(1.114)</td><td>(5.127)</td><td>(1.382)</td><td>(21.339)</td></tr>
+
+      <tr class="expandable" data-target="d-mat"><td><span class="chevron">▶</span>(−) Materiais e Equipamentos</td><td>(4.741)</td><td>(2.094)</td><td>(8.968)</td><td>(11.505)</td><td>(13.317)</td><td>(13.495)</td><td>(9.890)</td><td>(64.010)</td></tr>
+      <tr class="detail-row hidden" id="d-mat"><td>Peças e Suprimentos</td><td>—</td><td>(235)</td><td>(5.868)</td><td>(7.159)</td><td>(3.304)</td><td>(8.108)</td><td>(5.565)</td><td>(30.238)</td></tr>
+      <tr class="detail-row hidden" id="d-mat"><td>Serviços de Manutenção</td><td>(4.695)</td><td>(1.859)</td><td>(3.100)</td><td>(4.346)</td><td>(9.993)</td><td>(5.387)</td><td>(4.325)</td><td>(33.705)</td></tr>
+
+      <tr class="expandable" data-target="d-mkt"><td><span class="chevron">▶</span>(−) Marketing</td><td>(1.046)</td><td>(580)</td><td>(500)</td><td>(760)</td><td>(2.351)</td><td>(540)</td><td>—</td><td>(5.777)</td></tr>
+      <tr class="detail-row hidden" id="d-mkt"><td>Anúncios / Patrocínios</td><td>(1.046)</td><td>(580)</td><td>(500)</td><td>(760)</td><td>(2.351)</td><td>(540)</td><td>—</td><td>(5.777)</td></tr>
+
+      <tr class="expandable" data-target="d-ter"><td><span class="chevron">▶</span>(−) Serviços Terceirizados</td><td>(11.130)</td><td>(10.716)</td><td>(8.864)</td><td>(8.495)</td><td>(9.748)</td><td>(9.826)</td><td>(10.027)</td><td>(68.806)</td></tr>
+      <tr class="detail-row hidden" id="d-ter"><td>Contabilidade</td><td>(8.174)</td><td>(7.959)</td><td>(5.385)</td><td>(5.765)</td><td>(5.765)</td><td>(5.765)</td><td>(6.365)</td><td>(45.178)</td></tr>
+      <tr class="detail-row hidden" id="d-ter"><td>Responsável Técnico</td><td>(1.400)</td><td>(1.400)</td><td>(2.185)</td><td>(1.500)</td><td>(1.500)</td><td>(1.500)</td><td>(1.500)</td><td>(10.985)</td></tr>
+      <tr class="detail-row hidden" id="d-ter"><td>Outros (Segurança, Pragas, Crédito, Análises)</td><td>(1.556)</td><td>(1.357)</td><td>(1.294)</td><td>(1.230)</td><td>(2.483)</td><td>(2.561)</td><td>(2.162)</td><td>(12.643)</td></tr>
+
+      <tr style="background:#f0f8f3;"><td><strong>= Total Desp. Op.</strong></td><td><strong>(164.850)</strong></td><td><strong>(177.236)</strong></td><td><strong>(166.933)</strong></td><td><strong>(158.251)</strong></td><td><strong>(175.629)</strong></td><td><strong>(213.823)</strong></td><td><strong>(154.189)</strong></td><td><strong>(1.210.911)</strong></td></tr>
+      <tr style="background:#f0f8f3;"><td><strong>Resultado Op.</strong></td><td><strong>114.425</strong></td><td><strong>131.840</strong></td><td><strong>135.009</strong></td><td><strong>87.381</strong></td><td><strong>93.440</strong></td><td><strong>63.318</strong></td><td><strong>112.789</strong></td><td><strong>738.201</strong></td></tr>
+      <tr><td>Resultado Op. %</td><td>7,61%</td><td>8,19%</td><td>9,31%</td><td>7,02%</td><td>6,90%</td><td>4,75%</td><td>7,78%</td><td>7,42%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Análise -->
+<div class="consultoria">
+  <h2>📋 Análise financeira atualizada (7 meses)</h2>
+
+  <h4>📊 Indicadores macro</h4>
+  <ul>
+    <li><strong>Receita média mensal R$ 1,42 M.</strong> Pico em Dez/25, vale em Fev/26.</li>
+    <li><strong>Margem Bruta % 18,41% em Mai/26</strong> (menor da série). Núcleos com pricing defasado + queda do preço de venda do Fubá acompanhando queda do Milho.</li>
+    <li><strong>Resultado Op % 7,78% em Mai/26</strong> — voltou pra coerência com a série após correção do Combustível R$ 11,6k.</li>
+  </ul>
+
+  <h4>💰 Pricing — revisão urgente <span class="badge">ação</span></h4>
+  <ul>
+    <li><strong>Margem negativa confirmada em Mai/26:</strong> DSM Fosbovi Núcleo (CPV R$ 7,80 / venda R$ 7,48); De Heus Power Fos 160 (CPV R$ 9,14 / venda R$ 9,06).</li>
+    <li><strong>Causa estrutural:</strong> Tabela Jun/26 mostrou alta nos núcleos (Bovigold +12,8%, Fosbovi +13,7%, Power Fos 160 +18,4%). Preços de venda não foram repassados.</li>
+  </ul>
+
+  <h4>🚨 Ureia Pecuária — 6 meses sem compra <span class="badge">crítico</span></h4>
+  <ul>
+    <li>Última compra: Nov/25 (14.000 kg). Estoque deve estar perto de zero. Rações afetadas: Nutrileite 22 ap/24 AP, Nutriconfinamento, Nutriaguas, Nutriseca, Nutrileite 19/25 MG. <strong>Reabastecer.</strong></li>
+  </ul>
+
+  <h4>💡 Outras observações</h4>
+  <ul>
+    <li>Caroço de Algodão Mai/26: erro de fator 30 no PDF foi corrigido pra DRE (R$ 1,55/kg confirmado). Auditar processo de digitação.</li>
+    <li>Mycofix: 1ª compra rastreada em Mai/26 — premissa fixa removida.</li>
+    <li>[Grasp] Mstersorb Premium apareceu na Tabela Jun/26 (R$ 14,93) — mapeado pro cód 11218.</li>
+  </ul>
+</div>
+
+<div class="source">
+  Fontes: Reports oficiais Nov/25–Mar/26 v1, Abr/26 v2, Mai/26 v3 · Dashboard v6 com KPIs dinâmicos por período.
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  // Dados
+  var meses = ['Nov/25','Dez/25','Jan/26','Fev/26','Mar/26','Abr/26','Mai/26'];
+  var idx = {'Nov/25':0,'Dez/25':1,'Jan/26':2,'Fev/26':3,'Mar/26':4,'Abr/26':5,'Mai/26':6};
+
+  var dados = {
+    receita: [1502895,1610144,1450054,1245382,1353743,1332195,1450148],
+    cpv: [1223620,1301068,1148112,999750,1084674,1055054,1183170],
+    margemPct: [18.58,19.20,20.82,19.72,19.87,20.80,18.41],
+    resultadoPct: [7.61,8.19,9.31,7.02,6.90,4.75,7.78],
+    despesasOp: [164850,177236,166933,158251,175629,213823,154189],
+    resultadoOp: [114425,131840,135009,87381,93440,63318,112789],
+    tonelagem: [820010,900650,799625,665145,736745,753070,848395],
+
+    bovLeite:[83000,97000,72760,54040,63400,66280,75880],
+    bovBezerra:[11080,15480,10520,7600,10640,9520,13400],
+    bovOutros:[17130,28690,24520,25590,13790,10790,12660],
+    suinos:[13000,11280,10680,9400,13200,12720,11760],
+    equinos:[17720,17320,16440,17120,17280,23320,19280],
+    aves:[36240,35460,46700,50080,55720,53220,55960],
+    milhoProc:[312990,361820,313030,247545,289635,314550,318365],
+    silagem:[0,0,0,0,0,520,1620],
+    revNuc:[21635,14625,12730,14855,13795,16550,14405],
+    revIns:[272795,304845,284310,231180,253950,243810,324285],
+    adubos:[34420,14130,7935,7735,5335,1790,780],
+
+    recBovLeite:[152900,222923,162861,124054,147027,154653,149455],
+    recBovBezerra:[23083,31329,22821,16715,22788,19773,26730],
+    recBovOutros:[20754,57895,27318,30090,12647,18007,30053],
+    recSuinos:[24802,21612,20899,18562,25544,24242,21113],
+    recEquinos:[34309,32395,33380,35238,33415,44612,34953],
+    recAves:[71295,68392,87126,99553,77376,99795,104724],
+    recMilhoProc:[473793,563784,502976,405537,450436,463689,436807],
+    recSilagem:[0,0,0,0,0,446,1378],
+    recRevNuc:[56132,31917,30870,38002,39402,38389,48620],
+    recRevIns:[496089,553164,517082,434932,493274,471239,592970],
+    recAdubos:[116714,43340,25496,27784,19804,7831,3345],
+
+    cpvBovLeite:[121770,175523,131272,99654,124800,124051,117480],
+    cpvBovBezerra:[17748,23801,17091,12615,17428,15162,20653],
+    cpvBovOutros:[16893,45079,20984,23427,12054,9492,24435],
+    cpvSuinos:[19549,17177,16817,14917,20267,19135,16787],
+    cpvEquinos:[24788,25058,22577,25589,23956,33600,26369],
+    cpvAves:[54501,54201,69773,76926,82775,76352,80202],
+    cpvMilhoProc:[383992,452829,407900,325467,359957,378007,345302],
+    cpvSilagem:[0,0,0,0,0,312,972],
+    cpvRevNuc:[45061,25069,24635,30080,33543,30906,42786],
+    cpvRevIns:[409847,457646,402260,356438,399161,367742,505707],
+    cpvAdubos:[102453,36385,21363,23396,16865,5868,2477]
+  };
+
+  var colors = {
+    bovLeite:'#0b6cf2',bovBezerra:'#6366f1',bovOutros:'#14b8a6',
+    suinos:'#ec4899',equinos:'#a855f7',aves:'#f59e0b',
+    milhoProc:'#10b981',silagem:'#84cc16',
+    revNuc:'#ef4444',revIns:'#fb923c',adubos:'#64748b'
+  };
+
+  // Formatters
+  function f(v) { return v.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+  function fkg(v) { return v.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4}); }
+  function fmtMoney(v) { return 'R$ ' + f(v); }
+  function fmtKg(v) { return f(v) + ' kg'; }
+  function fmtPct(v) { return v.toFixed(2) + '%'; }
+  function fmtMoneyShort(v) {
+    if (Math.abs(v) >= 1000000) return 'R$ ' + (v/1000000).toFixed(2) + ' M';
+    if (Math.abs(v) >= 1000) return 'R$ ' + (v/1000).toFixed(0) + 'k';
+    return 'R$ ' + v.toFixed(0);
+  }
+  function fmtKgShort(v) {
+    if (Math.abs(v) >= 1000) return (v/1000).toFixed(0) + ' t';
+    return v.toFixed(0) + ' kg';
+  }
+
+  // Estado
+  var selectedA = new Set();
+  var selectedB = new Set();
+
+  // Helpers
+  function sumArr(arr, mesesSet) {
+    var total = 0;
+    mesesSet.forEach(function(m) { total += arr[idx[m]]; });
+    return total;
+  }
+
+  function getActiveMeses() {
+    if (selectedA.size === 0) return new Set(meses);
+    return selectedA;
+  }
+
+  function updateKPIs() {
+    var active = getActiveMeses();
+    var n = active.size;
+    var label = (selectedA.size === 0) ? '7 meses (default)' : Array.from(active).join(' + ');
+    document.getElementById('kpiPeriodLabel1').textContent = label;
+    document.getElementById('kpiPeriodLabel2').textContent = label;
+    document.getElementById('kpiPeriodLabel3').textContent = label;
+    document.getElementById('kpiPeriodLabel4').textContent = label;
+
+    var receita = sumArr(dados.receita, active);
+    var tonelagem = sumArr(dados.tonelagem, active);
+    var cpv = sumArr(dados.cpv, active);
+    var margem = receita - cpv;
+    var margemPct = receita > 0 ? (margem / receita) * 100 : 0;
+    var despOp = sumArr(dados.despesasOp, active);
+    var resultado = margem - despOp;
+    var resultadoPct = receita > 0 ? (resultado / receita) * 100 : 0;
+
+    document.getElementById('kpiReceita').textContent = fmtMoneyShort(receita);
+    document.getElementById('kpiReceitaSub').textContent = 'Média mensal ' + fmtMoneyShort(receita / n);
+    document.getElementById('kpiTonelagem').textContent = fmtKgShort(tonelagem);
+    document.getElementById('kpiTonelagemSub').textContent = 'Média mensal ' + fmtKgShort(tonelagem / n);
+    document.getElementById('kpiMargem').textContent = fmtMoneyShort(margem);
+    document.getElementById('kpiMargemSub').textContent = margemPct.toFixed(2) + '%';
+    document.getElementById('kpiResultado').textContent = fmtMoneyShort(resultado);
+    document.getElementById('kpiResultadoSub').textContent = resultadoPct.toFixed(2) + '% sobre Receita';
+  }
+
+  function renderChips() {
+    ['A','B'].forEach(function(p) {
+      var c = document.getElementById('chips' + p);
+      c.innerHTML = '';
+      meses.forEach(function(m) {
+        var chip = document.createElement('span');
+        var set = (p === 'A') ? selectedA : selectedB;
+        chip.className = 'chip' + (set.has(m) ? (p === 'A' ? ' active-a' : ' active-b') : '');
+        chip.textContent = m;
+        chip.addEventListener('click', function() {
+          if (set.has(m)) set.delete(m); else set.add(m);
+          renderChips();
+          renderCompare();
+          updateKPIs();
+        });
+        c.appendChild(chip);
+      });
+    });
+  }
+
+  function delta(a, b) {
+    if (a === 0 && b === 0) return { abs: 0, pct: 0 };
+    if (a === 0) return { abs: b, pct: null };
+    return { abs: b - a, pct: ((b - a) / Math.abs(a)) * 100 };
+  }
+
+  function fmtDelta(d, isPct, isMoney, isKg) {
+    if (d.abs === 0 && d.pct === 0) return '<span class="delta-neutral">—</span>';
+    var cls = d.abs >= 0 ? 'delta-up' : 'delta-down';
+    var sign = d.abs >= 0 ? '+' : '';
+    var absStr;
+    if (isPct) absStr = sign + d.abs.toFixed(2) + ' pp';
+    else if (isMoney) absStr = sign + 'R$ ' + f(d.abs);
+    else if (isKg) absStr = sign + f(d.abs) + ' kg';
+    else absStr = sign + f(d.abs);
+    var pctStr = d.pct === null ? 'n/a' : (d.pct >= 0 ? '+' : '') + d.pct.toFixed(1) + '%';
+    return '<span class="' + cls + '">' + absStr + '</span> <span style="color:#6b7280;font-size:11px;">(' + pctStr + ')</span>';
+  }
+
+  function renderCompare() {
+    var c = document.getElementById('compareResult');
+    if (selectedA.size === 0 && selectedB.size === 0) {
+      c.innerHTML = '<div style="color:#6b7280;font-size:13px;padding:14px 4px;">Selecione meses nas chips acima pra ver o comparativo. KPIs do topo usam Período A.</div>';
+      return;
+    }
+    var A = selectedA, B = selectedB;
+    var rows = [];
+
+    var recA = sumArr(dados.receita, A), recB = sumArr(dados.receita, B);
+    rows.push({ label: 'Receita Líquida', a: recA, b: recB, fmt: 'money' });
+    var cpvA = sumArr(dados.cpv, A), cpvB = sumArr(dados.cpv, B);
+    rows.push({ label: 'CPV', a: cpvA, b: cpvB, fmt: 'money' });
+    var mbA = recA - cpvA, mbB = recB - cpvB;
+    rows.push({ label: 'Margem Bruta', a: mbA, b: mbB, fmt: 'money' });
+    var mbPctA = recA > 0 ? (mbA / recA) * 100 : 0;
+    var mbPctB = recB > 0 ? (mbB / recB) * 100 : 0;
+    rows.push({ label: 'Margem Bruta %', a: mbPctA, b: mbPctB, fmt: 'pct' });
+    var dpA = sumArr(dados.despesasOp, A), dpB = sumArr(dados.despesasOp, B);
+    rows.push({ label: 'Despesas Op.', a: dpA, b: dpB, fmt: 'money' });
+    var roA = mbA - dpA, roB = mbB - dpB;
+    rows.push({ label: 'Resultado Op.', a: roA, b: roB, fmt: 'money' });
+    var roPctA = recA > 0 ? (roA / recA) * 100 : 0;
+    var roPctB = recB > 0 ? (roB / recB) * 100 : 0;
+    rows.push({ label: 'Resultado Op. %', a: roPctA, b: roPctB, fmt: 'pct' });
+    var tA = sumArr(dados.tonelagem, A), tB = sumArr(dados.tonelagem, B);
+    rows.push({ label: 'Tonelagem total', a: tA, b: tB, fmt: 'kg', section: true });
+
+    var cats = [
+      ['Bovinos Leite', 'bovLeite', 'recBovLeite'],
+      ['Bovinos Bezerra', 'bovBezerra', 'recBovBezerra'],
+      ['Bovinos Outros', 'bovOutros', 'recBovOutros'],
+      ['Suínos', 'suinos', 'recSuinos'],
+      ['Equinos', 'equinos', 'recEquinos'],
+      ['Aves', 'aves', 'recAves'],
+      ['Milho processado', 'milhoProc', 'recMilhoProc'],
+      ['Silagem', 'silagem', 'recSilagem'],
+      ['Rev. Núcleos', 'revNuc', 'recRevNuc'],
+      ['Rev. Insumos', 'revIns', 'recRevIns'],
+      ['Adubos', 'adubos', 'recAdubos']
+    ];
+    cats.forEach(function(c) {
+      rows.push({ label: '  ' + c[0] + ' — kg', a: sumArr(dados[c[1]], A), b: sumArr(dados[c[1]], B), fmt: 'kg', sub: true });
+      rows.push({ label: '  ' + c[0] + ' — R$', a: sumArr(dados[c[2]], A), b: sumArr(dados[c[2]], B), fmt: 'money', sub: true });
+    });
+
+    var html = '<table><thead><tr><th>Indicador</th><th style="color:#0b6cf2;">A (' + (A.size ? Array.from(A).join('+') : '—') + ')</th><th style="color:#a855f7;">B (' + (B.size ? Array.from(B).join('+') : '—') + ')</th><th>Δ (B − A)</th></tr></thead><tbody>';
+    rows.forEach(function(r) {
+      var fmtA = r.fmt === 'money' ? fmtMoney(r.a) : r.fmt === 'kg' ? fmtKg(r.a) : fmtPct(r.a);
+      var fmtB = r.fmt === 'money' ? fmtMoney(r.b) : r.fmt === 'kg' ? fmtKg(r.b) : fmtPct(r.b);
+      var d = delta(r.a, r.b);
+      var style = r.section ? ' style="background:#f0f2f5;font-weight:600;"' : (r.sub ? ' style="font-size:12px;color:#6b7280;"' : '');
+      html += '<tr' + style + '><td>' + r.label + '</td><td>' + fmtA + '</td><td>' + fmtB + '</td><td>' + fmtDelta(d, r.fmt === 'pct', r.fmt === 'money', r.fmt === 'kg') + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    c.innerHTML = html;
+  }
+
+  // Quick links
+  document.querySelectorAll('.quick a').forEach(function(a) {
+    a.addEventListener('click', function() {
+      var parts = a.dataset.set.split(',');
+      var period = parts[0];
+      var preset = parts[1];
+      var set = (period === 'A') ? selectedA : selectedB;
+      set.clear();
+      if (preset === 'trim1') { ['Nov/25','Dez/25','Jan/26'].forEach(function(m) { set.add(m); }); }
+      else if (preset === 'trim2') { ['Fev/26','Mar/26','Abr/26'].forEach(function(m) { set.add(m); }); }
+      else if (preset === 'recent') { set.add('Mai/26'); }
+      else if (preset === 'all') { meses.forEach(function(m) { set.add(m); }); }
+      renderChips();
+      renderCompare();
+      updateKPIs();
+    });
+  });
+
+  // Drilldown despesas
+  document.querySelectorAll('tr.expandable').forEach(function(row) {
+    row.addEventListener('click', function() {
+      var target = row.dataset.target;
+      row.classList.toggle('expanded');
+      document.querySelectorAll('tr.detail-row[id="' + target + '"]').forEach(function(d) {
+        d.classList.toggle('hidden');
+      });
+    });
+  });
+
+  // Chart.js (depois do CDN carregar)
+  function initCharts() {
+    if (typeof Chart === 'undefined') {
+      console.error('Chart.js não carregou');
+      return;
+    }
+
+    function baseOpts(yFmtFn) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + yFmtFn(ctx.parsed.y); } } }
+        },
+        scales: {
+          y: { ticks: { callback: yFmtFn } },
+          x: { grid: { display: false } }
+        }
+      };
+    }
+
+    var chMensal;
+    function drawMensal(view) {
+      if (chMensal) chMensal.destroy();
+      var cfg;
+      var fmtR = function(v) { return 'R$ ' + (v/1000).toFixed(0) + 'k'; };
+      var fmtT = function(v) { return (v/1000).toFixed(0) + ' t'; };
+      var fmtP = function(v) { return v.toFixed(1) + '%'; };
+
+      if (view === 'receita') {
+        cfg = {
+          type: 'bar',
+          data: { labels: meses, datasets: [
+            { label: 'Receita Líquida', data: dados.receita, backgroundColor: '#0b6cf2' },
+            { label: 'CPV', data: dados.cpv, backgroundColor: '#94a3b8' }
+          ]},
+          options: baseOpts(fmtR)
+        };
+      } else if (view === 'tonelagem') {
+        cfg = {
+          type: 'bar',
+          data: { labels: meses, datasets: [
+            { label: 'Tonelagem Total', data: dados.tonelagem, backgroundColor: '#0b6cf2' }
+          ]},
+          options: baseOpts(fmtT)
+        };
+      } else if (view === 'margem') {
+        cfg = {
+          type: 'line',
+          data: { labels: meses, datasets: [
+            { label: 'Margem Bruta %', data: dados.margemPct, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.25, borderWidth: 2 },
+            { label: 'Resultado Op. %', data: dados.resultadoPct, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', tension: 0.25, borderWidth: 2 }
+          ]},
+          options: baseOpts(fmtP)
+        };
+      } else if (view === 'resultado') {
+        cfg = {
+          type: 'bar',
+          data: { labels: meses, datasets: [
+            { label: 'Resultado Operacional', data: dados.resultadoOp, backgroundColor: dados.resultadoOp.map(function(v) {
+              if (v < 70000) return '#ef4444';
+              if (v < 100000) return '#f59e0b';
+              return '#10b981';
+            }) }
+          ]},
+          options: baseOpts(fmtR)
+        };
+      }
+      chMensal = new Chart(document.getElementById('chMensal'), cfg);
+    }
+    drawMensal('receita');
+
+    document.getElementById('tabsMensal').addEventListener('click', function(e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('#tabsMensal button').forEach(function(b) { b.classList.remove('active'); });
+      e.target.classList.add('active');
+      drawMensal(e.target.dataset.view);
+    });
+
+    var chMix;
+    function drawMix(view) {
+      if (chMix) chMix.destroy();
+      var src;
+      if (view === 'ton') src = { bovLeite:dados.bovLeite, bovBezerra:dados.bovBezerra, bovOutros:dados.bovOutros, suinos:dados.suinos, equinos:dados.equinos, aves:dados.aves, milhoProc:dados.milhoProc, silagem:dados.silagem, revNuc:dados.revNuc, revIns:dados.revIns, adubos:dados.adubos };
+      else if (view === 'rec') src = { bovLeite:dados.recBovLeite, bovBezerra:dados.recBovBezerra, bovOutros:dados.recBovOutros, suinos:dados.recSuinos, equinos:dados.recEquinos, aves:dados.recAves, milhoProc:dados.recMilhoProc, silagem:dados.recSilagem, revNuc:dados.recRevNuc, revIns:dados.recRevIns, adubos:dados.recAdubos };
+      else src = { bovLeite:dados.cpvBovLeite, bovBezerra:dados.cpvBovBezerra, bovOutros:dados.cpvBovOutros, suinos:dados.cpvSuinos, equinos:dados.cpvEquinos, aves:dados.cpvAves, milhoProc:dados.cpvMilhoProc, silagem:dados.cpvSilagem, revNuc:dados.cpvRevNuc, revIns:dados.cpvRevIns, adubos:dados.cpvAdubos };
+
+      var yFmt = view === 'ton' ? function(v){return (v/1000).toFixed(0) + ' t';} : function(v){return 'R$ ' + (v/1000).toFixed(0) + 'k';};
+
+      chMix = new Chart(document.getElementById('chMix'), {
+        type: 'bar',
+        data: { labels: meses, datasets: [
+          { label: 'Bovinos Leite', data: src.bovLeite, backgroundColor: colors.bovLeite },
+          { label: 'Bovinos Bezerra', data: src.bovBezerra, backgroundColor: colors.bovBezerra },
+          { label: 'Bovinos Outros', data: src.bovOutros, backgroundColor: colors.bovOutros },
+          { label: 'Suínos', data: src.suinos, backgroundColor: colors.suinos },
+          { label: 'Equinos', data: src.equinos, backgroundColor: colors.equinos },
+          { label: 'Aves', data: src.aves, backgroundColor: colors.aves },
+          { label: 'Milho proc.', data: src.milhoProc, backgroundColor: colors.milhoProc },
+          { label: 'Silagem', data: src.silagem, backgroundColor: colors.silagem },
+          { label: 'Rev. Núcleos', data: src.revNuc, backgroundColor: colors.revNuc },
+          { label: 'Rev. Insumos', data: src.revIns, backgroundColor: colors.revIns },
+          { label: 'Adubos', data: src.adubos, backgroundColor: colors.adubos }
+        ]},
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } },
+            tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + yFmt(ctx.parsed.y); } } }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, ticks: { callback: yFmt } }
+          }
+        }
+      });
+    }
+    drawMix('ton');
+
+    document.getElementById('tabsMix').addEventListener('click', function(e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('#tabsMix button').forEach(function(b) { b.classList.remove('active'); });
+      e.target.classList.add('active');
+      drawMix(e.target.dataset.view);
+    });
+
+    new Chart(document.getElementById('chRacoesLinha'), {
+      type: 'line',
+      data: { labels: meses, datasets: [
+        { label: 'Bovinos Leite', data: dados.bovLeite, borderColor: colors.bovLeite, tension: 0.25, borderWidth: 2 },
+        { label: 'Bovinos Bezerra', data: dados.bovBezerra, borderColor: colors.bovBezerra, tension: 0.25, borderWidth: 2 },
+        { label: 'Bovinos Outros', data: dados.bovOutros, borderColor: colors.bovOutros, tension: 0.25, borderWidth: 2 },
+        { label: 'Suínos', data: dados.suinos, borderColor: colors.suinos, tension: 0.25, borderWidth: 2 },
+        { label: 'Equinos', data: dados.equinos, borderColor: colors.equinos, tension: 0.25, borderWidth: 2 },
+        { label: 'Aves', data: dados.aves, borderColor: colors.aves, tension: 0.25, borderWidth: 2 }
+      ]},
+      options: baseOpts(function(v) { return (v/1000).toFixed(0) + ' t'; })
+    });
+
+    var fabricado = meses.map(function(m, i) {
+      return dados.bovLeite[i] + dados.bovBezerra[i] + dados.bovOutros[i] + dados.suinos[i] + dados.equinos[i] + dados.aves[i];
+    });
+    var revenda = meses.map(function(m, i) {
+      return dados.revNuc[i] + dados.revIns[i] + dados.adubos[i] + dados.silagem[i];
+    });
+
+    new Chart(document.getElementById('chGrupos'), {
+      type: 'bar',
+      data: { labels: meses, datasets: [
+        { label: 'Rações fabricadas', data: fabricado, backgroundColor: '#0b6cf2' },
+        { label: 'Milho processado', data: dados.milhoProc, backgroundColor: '#10b981' },
+        { label: 'Revendas', data: revenda, backgroundColor: '#f59e0b' }
+      ]},
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + (ctx.parsed.y/1000).toFixed(0) + ' t'; } } }
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, ticks: { callback: function(v) { return (v/1000).toFixed(0) + ' t'; } } }
+        }
+      }
+    });
+  }
+
+  // Inicialização
+  renderChips();
+  renderCompare();
+  updateKPIs();
+
+  // Esperar Chart.js carregar
+  if (typeof Chart !== 'undefined') {
+    initCharts();
+  } else {
+    var checkInterval = setInterval(function() {
+      if (typeof Chart !== 'undefined') {
+        clearInterval(checkInterval);
+        initCharts();
+      }
+    }, 100);
+    // Timeout fallback
+    setTimeout(function() {
+      clearInterval(checkInterval);
+      if (typeof Chart === 'undefined') {
+        console.error('Chart.js não carregou após 10s');
+        document.querySelectorAll('.chart-wrap, .chart-wrap-tall').forEach(function(w) {
+          w.innerHTML = '<div style="padding:40px;text-align:center;color:#ef4444;">Erro ao carregar Chart.js (verifique conexão internet)</div>';
+        });
+      }
+    }, 10000);
+  }
+})();
+</script>
+
+</body>
+</html>
